@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nozima's Blockchain Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.5);
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --border: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --error: #ef4444;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.15) 0, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.15) 0, transparent 50%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-dim);
+            font-size: 1.1rem;
+        }
+
+        /* Stats & Controls */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .mining-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px var(--primary-glow);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: white;
+            margin-top: 1rem;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Blockchain Visualizer */
+        .chain-container {
+            display: flex;
+            gap: 2rem;
+            overflow-x: auto;
+            padding: 2rem 0;
+            scroll-behavior: smooth;
+        }
+
+        .chain-container::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .chain-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chain-container::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+
+        .block-card {
+            min-width: 320px;
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            position: relative;
+            transition: all 0.5s;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .block-card.invalid {
+            border-color: var(--error);
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+        }
+
+        .block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        .block-index {
+            font-weight: 800;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .block-time {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .field {
+            margin-bottom: 1rem;
+        }
+
+        .field-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            margin-bottom: 0.2rem;
+        }
+
+        .field-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            word-break: break-all;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.5rem;
+            border-radius: 8px;
+        }
+
+        .data-value {
+            font-family: 'Outfit', sans-serif;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 99px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .status-valid { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .status-error { background: rgba(239, 68, 68, 0.1); color: var(--error); }
+
+        .mining-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(8px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .loader {
+            width: 80px;
+            height: 80px;
+            border: 5px solid var(--border);
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 2rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #mining-status {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mining-overlay" id="loaderOverlay">
+        <div class="loader"></div>
+        <h3 id="loaderTitle">Blok Mayning Qilinmoqda...</h3>
+        <p id="mining-status">Nonce: 0</p>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Nozima's Blockchain</h1>
+            <p class="subtitle">Oddiy, Xavfsiz va Shaffof Decentralizatsiyalangan Tizim</p>
+        </header>
+
+        <div class="dashboard-grid">
+            <div class="card mining-section">
+                <h2>⛏️ Yangi Blok Qo'shish</h2>
+                <div class="input-group">
+                    <label for="blockData">Blok Ma'lumoti</label>
+                    <input type="text" id="blockData" placeholder="Masalan: Ali -> Vali: 50 BTC">
+                </div>
+                <button class="btn btn-primary" onclick="mineNewBlock()">
+                    <span>Blokni Mayning Qilish</span>
+                </button>
+                <button class="btn btn-secondary" onclick="validateChain()">
+                    🛡️ Zanjirni Tekshirish
+                </button>
+                
+                <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--border);">
+                    <div id="chainStatus" class="status-badge status-valid">Blockchain Holati: ✅ To'g'ri</div>
+                    <p style="font-size: 0.9rem; color: var(--text-dim);">Qiyinchilik darajasi: 4</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📊 Blockchain Statistikasi</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                    <div style="background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 16px;">
+                        <div class="field-label">Jami Bloklar</div>
+                        <div style="font-size: 2rem; font-weight: 800;" id="totalBlocksCount">1</div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 16px;">
+                        <div class="field-label">Oxirgi Hash</div>
+                        <div style="font-size: 0.8rem; font-family: 'JetBrains Mono'; overflow: hidden; text-overflow: ellipsis;" id="latestHashDisplay">...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 style="margin-bottom: 1rem;">⛓️ Bloklar Zanjiri</h2>
+        <div class="chain-container" id="chainContainer">
+            <!-- Blocks will appear here -->
+        </div>
+    </div>
+
+    <script>
+        // SHA-256 implementation (browser compatible)
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        class Block {
+            constructor(index, timestamp, data, previousHash = '') {
+                this.index = index;
+                this.timestamp = timestamp;
+                this.data = data;
+                this.previousHash = previousHash;
+                this.nonce = 0;
+                this.hash = '';
+            }
+
+            async calculateHash() {
+                return await sha256(
+                    this.index +
+                    this.previousHash +
+                    this.timestamp +
+                    JSON.stringify(this.data) +
+                    this.nonce
+                );
+            }
+
+            async mineBlock(difficulty, onUpdate) {
+                this.hash = await this.calculateHash();
+                while (this.hash.substring(0, difficulty) !== Array(difficulty + 1).join("0")) {
+                    this.nonce++;
+                    this.hash = await this.calculateHash();
+                    if (this.nonce % 100 === 0) {
+                        onUpdate(this.nonce);
+                        // UI qotib qolmasligi uchun kichik pauza
+                        await new Promise(r => setTimeout(r, 0));
+                    }
+                }
+            }
+        }
+
+        class Blockchain {
+            constructor() {
+                this.chain = [];
+                this.difficulty = 4;
+            }
+
+            async init() {
+                const genesis = new Block(0, new Date().toLocaleString(), "Genesis Block", "0");
+                genesis.hash = await genesis.calculateHash();
+                this.chain.push(genesis);
+                renderChain();
+            }
+
+            getLatestBlock() {
+                return this.chain[this.chain.length - 1];
+            }
+
+            async addBlock(newBlock, onUpdate) {
+                newBlock.previousHash = this.getLatestBlock().hash;
+                await newBlock.mineBlock(this.difficulty, onUpdate);
+                this.chain.push(newBlock);
+            }
+
+            async isChainValid() {
+                for (let i = 1; i < this.chain.length; i++) {
+                    const currentBlock = this.chain[i];
+                    const previousBlock = this.chain[i - 1];
+
+                    const recalculatedHash = await currentBlock.calculateHash();
+                    if (currentBlock.hash !== recalculatedHash) return { valid: false, index: i };
+                    if (currentBlock.previousHash !== previousBlock.hash) return { valid: false, index: i };
+                }
+                return { valid: true };
+            }
+        }
+
+        const myBlockchain = new Blockchain();
+        myBlockchain.init();
+
+        async function mineNewBlock() {
+            const dataInput = document.getElementById('blockData');
+            const data = dataInput.value || "Bo'sh ma'lumot";
+            
+            const overlay = document.getElementById('loaderOverlay');
+            const nonceDisplay = document.getElementById('mining-status');
+            
+            overlay.style.display = 'flex';
+            dataInput.value = '';
+
+            const newBlock = new Block(
+                myBlockchain.chain.length,
+                new Date().toLocaleString(),
+                { content: data }
+            );
+
+            await myBlockchain.addBlock(newBlock, (nonce) => {
+                nonceDisplay.innerText = `Nonce: ${nonce}`;
+            });
+
+            overlay.style.display = 'none';
+            renderChain();
+        }
+
+        function renderChain() {
+            const container = document.getElementById('chainContainer');
+            const totalBlocks = document.getElementById('totalBlocksCount');
+            const latestHash = document.getElementById('latestHashDisplay');
+            
+            container.innerHTML = '';
+            totalBlocks.innerText = myBlockchain.chain.length;
+            latestHash.innerText = myBlockchain.getLatestBlock().hash;
+
+            myBlockchain.chain.forEach((block, index) => {
+                const blockDiv = document.createElement('div');
+                blockDiv.className = 'block-card';
+                blockDiv.id = `block-${index}`;
+                
+                blockDiv.innerHTML = `
+                    <div class="block-header">
+                        <span class="block-index">#${block.index}</span>
+                        <span class="block-time">${block.timestamp}</span>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">Ma'lumot</div>
+                        <div class="field-value data-value" contenteditable="true" onblur="tamperBlock(${index}, this)">
+                            ${typeof block.data === 'string' ? block.data : block.data.content}
+                        </div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">Hash</div>
+                        <div class="field-value" style="color: var(--primary)">${block.hash}</div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">Oldingi Hash</div>
+                        <div class="field-value">${block.previousHash}</div>
+                    </div>
+                    <div class="field" style="display: flex; gap: 1rem;">
+                        <div style="flex: 1">
+                            <div class="field-label">Nonce</div>
+                            <div class="field-value">${block.nonce}</div>
+                        </div>
+                        <div style="flex: 1">
+                            <div class="field-label">Holati</div>
+                            <div class="status-badge status-valid" id="status-${index}">Xavfsiz</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(blockDiv);
+            });
+            
+            // Scroll to the end
+            container.scrollLeft = container.scrollWidth;
+        }
+
+        async function validateChain() {
+            const result = await myBlockchain.isChainValid();
+            const statusBadge = document.getElementById('chainStatus');
+            
+            // Reset icons
+            document.querySelectorAll('.block-card').forEach(c => c.classList.remove('invalid'));
+
+            if (result.valid) {
+                statusBadge.innerText = 'Blockchain Holati: ✅ To\'g\'ri';
+                statusBadge.className = 'status-badge status-valid';
+                alert('Blockchain muvaffaqiyatli tekshirildi! Barcha bloklar xavfsiz.');
+            } else {
+                statusBadge.innerText = 'Blockchain Holati: ❌ Buzilgan!';
+                statusBadge.className = 'status-badge status-error';
+                
+                // Highlight the broken blocks
+                for(let i = result.index; i < myBlockchain.chain.length; i++) {
+                    const blockCard = document.getElementById(`block-${i}`);
+                    if(blockCard) blockCard.classList.add('invalid');
+                    const badge = document.getElementById(`status-${i}`);
+                    if(badge) {
+                        badge.innerText = 'Buzilgan';
+                        badge.className = 'status-badge status-error';
+                    }
+                }
+                alert('Xavf aniqlandi! Zanjir #${result.index} blokdan boshlab buzilgan.');
+            }
+        }
+
+        function tamperBlock(index, element) {
+            const newData = element.innerText;
+            if (typeof myBlockchain.chain[index].data === 'string') {
+                myBlockchain.chain[index].data = newData;
+            } else {
+                myBlockchain.chain[index].data.content = newData;
+            }
+            // Biz hashni qayta hisoblamaymiz, shunda validatsiya xato beradi
+            const statusBadge = document.getElementById('chainStatus');
+            statusBadge.innerText = 'Dastlabki holat o\'zgardi. Tekshiring...';
+            statusBadge.className = 'status-badge';
+        }
+    </script>
+</body>
+</html>
